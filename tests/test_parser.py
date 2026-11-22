@@ -675,3 +675,101 @@ def test_parse_rpc_payload_with_generated_images_and_thought_signatures():
     assert th_att["url"] == "https://contribution.usercontent.google.com/download?thought1"
     assert th_att["image_id"] == "im_mock_banana_id"
     assert th_att["model_name"] == "imagen_default.ultra"
+
+
+def test_parse_rpc_payload_client_turn_id(capsys):
+    mock_turn_entry = [
+        ["c_testconv", "r_turn_client_id"],
+        None,
+        [["Hello Gemini"]],
+        [
+            [["rc_cand1", ["Hello! How can I help you today?"]]],
+        ],
+        [1790622328, 500000000],
+        None,  # 5
+        None,  # 6
+        None,  # 7
+        None,  # 8
+        None,  # 9
+        None,  # 10
+        None,  # 11
+        None,  # 12
+        None,  # 13
+        None,  # 14
+        "746EB745-69AC-4AC0-90B7-620D03DD308D",  # 15: client_turn_id
+    ]
+
+    payload = [[mock_turn_entry]]
+    turns = parse_rpc_payload(payload)
+
+    assert len(turns) == 1
+    turn = turns[0]
+    assert turn["client_turn_id"] == "746EB745-69AC-4AC0-90B7-620D03DD308D"
+
+    # Verify no canary output
+    captured = capsys.readouterr()
+    assert "[CANARY]" not in captured.out
+
+
+def test_parse_rpc_payload_generated_file_attachments():
+    # cand[12][0]["59"][0] file structure
+    f_info = [
+        None,
+        2,
+        "vlm_finetune_swatch.zip",
+        None,
+        None,
+        "auth_hash_xyz",
+        None,
+        [
+            "https://preview.google.com/thumbnail",
+            "https://contribution.usercontent.google.com/download?id=swatch123",
+        ],
+        None,
+        None,
+        None,
+        "application/zip",
+    ]
+    f_item = ["tag_val", None, f_info]
+    cand12_map = {
+        "59": [[f_item]],
+    }
+    cand12 = [cand12_map]
+
+    cand = [
+        "rc_cand_files",
+        ["I have packaged your notebook and assets into a zip archive."],
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        cand12,
+    ]
+
+    entry3 = [[cand]]
+    mock_entry = [
+        ["c_conv_zip", "r_turn_zip"],
+        None,
+        [None, [["Generate a zip file"]], None, []],
+        entry3,
+        [1792408174, 0],
+    ]
+
+    payload = [[mock_entry]]
+    turns = parse_rpc_payload(payload)
+
+    assert len(turns) == 1
+    model_resp = turns[0]["model_response"]
+    assert "attachments" in model_resp
+    atts = model_resp["attachments"]
+    assert len(atts) == 1
+    zip_att = atts[0]
+    assert zip_att["filename"] == "vlm_finetune_swatch.zip"
+    assert zip_att["url"] == "https://contribution.usercontent.google.com/download?id=swatch123"
+    assert zip_att["mime_type"] == "application/zip"

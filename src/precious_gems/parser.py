@@ -50,11 +50,18 @@ def parse_rpc_payload(payload: list) -> List[Dict[str, Any]]:
                     "instructions": bot_prompt,
                 }
 
+        # Extract client turn ID (UUID v4) if present (proto field 16, entry index 15)
+        client_turn_id = (
+            entry[15]
+            if len(entry) > 15 and isinstance(entry[15], str)
+            else None
+        )
+
         # Canary: check unexpected extra fields in turn entry
-        # Indices 7 (bot_id), 9 (bot profile), 10 (bot prompt duplicate) are recognized.
+        # Indices 7 (bot_id), 9 (bot profile), 10 (bot prompt duplicate), 15 (client_turn_id) are recognized.
         if len(entry) > 5:
             for extra_i in range(5, len(entry)):
-                if extra_i in (7, 9, 10):
+                if extra_i in (7, 9, 10, 15):
                     continue
                 if entry[extra_i] is not None:
                     print(
@@ -269,8 +276,53 @@ def parse_rpc_payload(payload: list) -> List[Dict[str, Any]]:
                                         }
                                     )
 
-                    # Extract carousel images and model-generated images from cand[12][1]
+                    # Extract carousel images, downloads, and generated media from cand[12]
                     if len(cand) > 12 and isinstance(cand[12], list):
+                        # Extract code-generated file downloads from cand[12][0]["59"]
+                        if len(cand[12]) > 0 and isinstance(cand[12][0], dict):
+                            val59 = cand[12][0].get("59")
+                            if isinstance(val59, list) and val59 and isinstance(val59[0], list):
+                                for f_item in val59[0]:
+                                    if (
+                                        isinstance(f_item, list)
+                                        and len(f_item) > 2
+                                        and isinstance(f_item[2], list)
+                                    ):
+                                        f_info = f_item[2]
+                                        fname = (
+                                            f_info[2]
+                                            if len(f_info) > 2 and isinstance(f_info[2], str)
+                                            else "generated_file"
+                                        )
+                                        dl_url = None
+                                        if len(f_info) > 7 and isinstance(f_info[7], list):
+                                            for u in f_info[7]:
+                                                if isinstance(u, str) and (
+                                                    "contribution.usercontent.google.com" in u
+                                                    or "download" in u
+                                                ):
+                                                    dl_url = u
+                                                    break
+                                            if not dl_url:
+                                                for u in f_info[7]:
+                                                    if isinstance(u, str) and u.startswith("http"):
+                                                        dl_url = u
+                                                        break
+                                        m_type = (
+                                            f_info[11]
+                                            if len(f_info) > 11 and isinstance(f_info[11], str)
+                                            else "application/octet-stream"
+                                        )
+                                        if dl_url:
+                                            model_attachments.append(
+                                                {
+                                                    "filename": fname,
+                                                    "url": dl_url,
+                                                    "mime_type": m_type,
+                                                }
+                                            )
+
+                        # Extract carousel images and model-generated images from cand[12][1]
                         if len(cand[12]) > 1 and isinstance(cand[12][1], list):
                             for img_item in cand[12][1]:
                                 if isinstance(img_item, list) and len(img_item) > 0:
@@ -605,6 +657,8 @@ def parse_rpc_payload(payload: list) -> List[Dict[str, Any]]:
         }
         if parent_turn_id:
             turn_dict["parent_turn_id"] = parent_turn_id
+        if client_turn_id:
+            turn_dict["client_turn_id"] = client_turn_id
         if custom_instructions:
             turn_dict["custom_instructions"] = custom_instructions
 
