@@ -1,0 +1,27 @@
+{
+  "topics": [
+    "software_engineering",
+    "debugging_and_troubleshooting",
+    "architecture_and_design",
+    "data_and_ml",
+    "devops_and_infra",
+    "research_and_learning",
+    "writing_and_documentation",
+    "planning_and_productivity",
+    "mechanical_engineering_and_cad",
+    "manufacturing_and_fabrication",
+    "electronics_and_circuit_design",
+    "pcb_layout_and_hardware",
+    "anime_and_manga",
+    "gaming_and_interactive_media",
+    "film_tv_and_music",
+    "general_chat",
+    "other"
+  ],
+  "scopes": [
+    "single_file_or_snippet",
+    "module_or_component",
+    "full_project_or_system",
+    "conceptual_or_general"
+  ]
+}

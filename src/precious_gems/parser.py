@@ -51,11 +51,7 @@ def parse_rpc_payload(payload: list) -> List[Dict[str, Any]]:
                 }
 
         # Extract client turn ID (UUID v4) if present (proto field 16, entry index 15)
-        client_turn_id = (
-            entry[15]
-            if len(entry) > 15 and isinstance(entry[15], str)
-            else None
-        )
+        client_turn_id = entry[15] if len(entry) > 15 and isinstance(entry[15], str) else None
 
         # Canary: check unexpected extra fields in turn entry
         # Indices 7 (bot_id), 9 (bot profile), 10 (bot prompt duplicate), 15 (client_turn_id) are recognized.

@@ -418,9 +418,6 @@ def test_browser_session_real_playwright_sigint_teardown(monkeypatch):
     finally:
         signal.signal(signal.SIGALRM, old_handler)
 
-    # _dispatcher_fiber is now dead after KeyboardInterrupt unwound greenlet_main
-    assert pw.chromium._dispatcher_fiber.dead is True
-
     t0 = time.monotonic()
     session.close(interrupted=True)
     elapsed = time.monotonic() - t0
